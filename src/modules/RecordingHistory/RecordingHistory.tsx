@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
-import type { RecordingMeta } from "../../services/RecordingStorageService";
-import { mockTranscribe } from "../../services/TranscriptionService";
+import {
+  getRecordingBlob,
+  type RecordingMeta,
+} from "../../services/RecordingStorageService";
+import { transcribeAudioToText } from "../../services/TranscriptionService";
 import Button from "../../components/Button/Button";
 import { formatTime, formatFileSize } from "../../common/utils";
 import { Play, Pause, Download, FileText, Trash2, Loader } from "lucide-react";
@@ -64,9 +67,10 @@ function RecordingHistory({
   async function handleTranscribe(id: string) {
     setTranscribingId(id);
     try {
-      const url = await onGetPlaybackUrl(id);
-      if (!url) return;
-      const text = await mockTranscribe(new Blob());
+      const blob = await getRecordingBlob(id);
+      if (!blob) return;
+
+      const text = await transcribeAudioToText(blob);
       setTranscripts((prev) => ({ ...prev, [id]: text }));
     } finally {
       setTranscribingId(null);
@@ -118,7 +122,10 @@ function RecordingHistory({
                   <Play size={16} />
                 )}
               </Button>
-              <Button onClick={() => void handleDownload(rec.id, rec.name)} variant="primary">
+              <Button
+                onClick={() => void handleDownload(rec.id, rec.name)}
+                variant="primary"
+              >
                 <Download size={16} />
               </Button>
               <Button
@@ -132,10 +139,7 @@ function RecordingHistory({
                   <FileText size={16} />
                 )}
               </Button>
-              <Button
-                onClick={() => void onDelete(rec.id)}
-                variant="danger"
-              >
+              <Button onClick={() => void onDelete(rec.id)} variant="danger">
                 <Trash2 size={16} />
               </Button>
             </div>
